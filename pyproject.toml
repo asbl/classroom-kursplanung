@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "classroom-kursplanung"
+version = "0.1.0"
+description = "Kursplanung, Kursdashboard und Kursraum-Abgleich als Classroom-Plugin"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = ["classroom-core==0.5.0", "classroom-frontend==0.5.0", "fastapi"]
+
+[project.optional-dependencies]
+test = ["pytest", "httpx"]
+
+[project.entry-points."classroom.plugins"]
+kursplanung = "classroom_kursplanung.plugin:register"
+
+[project.urls]
+Repository = "https://github.com/asbl/classroom-kursplanung"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true
+
+[tool.setuptools.package-data]
+classroom_kursplanung = ["static/*"]
