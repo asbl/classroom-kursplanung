@@ -7,9 +7,10 @@ from urllib.parse import quote
 from classroom_core.classroom_basis import MAX_TITEL, asset_version
 from classroom_core.gruppen import ZUGEWIESEN
 
-from classroom_frontend.erweiterungspunkte import kurse
-from classroom_frontend.lerngruppen import gruppenfeld, verknuepfungen, zuordnungen, zuweisung
-from classroom_frontend.unterricht import _anker, _eintrag, auftragsfelder, bereich, stufe, zugang
+from classroom_frontend.plugin_api import (
+    anker, auftragsfelder, bereich, dauer as positionsdauer, eintrag, gruppenfeld, kurse,
+    positionswert, stufe, verknuepfungen, zuordnungen, zuweisung, zugang,
+)
 
 
 def staende(db, owner):
@@ -51,9 +52,8 @@ def kursauftraege(view_id, auftraege):
 
 
 def _auftraege(db, view, auftraege, ziele):
-    from classroom_frontend.classroom_katalog import _wert
     eigene, uebrige = kursauftraege(view.id, auftraege)
-    weitere = [a for a, zugeordnet in uebrige if zugeordnet or any(_wert(p) in ziele for p in a["positionen"])]
+    weitere = [a for a, zugeordnet in uebrige if zugeordnet or any(positionswert(p) in ziele for p in a["positionen"])]
     teile = ['<section class="kurs-stand"><div class="kurs-karte"><h2>Laufende Aufträge</h2>']
     if eigene:
         bindungen, fertig, aktiv = staende(db, view.owner_id)
@@ -83,7 +83,7 @@ def _kapitel(view, nummer, titel, eintraege, dauer, h5p):
     weitere = []
     for entry in eintraege:
         if "ziel" not in entry:
-            weitere.append(_eintrag(entry))
+            weitere.append(eintrag(entry))
             continue
         wert, href = entry["ziel"]
         level = stufe(entry["title"])
@@ -91,7 +91,7 @@ def _kapitel(view, nummer, titel, eintraege, dauer, h5p):
         meta = [f"Stufe {level}"] if level else []
         if sek:
             meta.append(f"ca. {sek} s" if sek < 60 else f"ca. {round(sek / 60)} min")
-        teile.append(f"""<li data-anker="{_anker(wert)}"><label><input type="checkbox" name="pos"
+        teile.append(f"""<li data-anker="{anker(wert)}"><label><input type="checkbox" name="pos"
             value="{escape(wert)}" data-stufe="{level}" data-dauer="{sek}">
             <span>{escape(entry['title'])}<small>{' · '.join(meta)}</small></span></label>
             <a href="{escape(href)}" target="_blank" rel="noopener">Ausprobieren ↗</a></li>""")
@@ -107,7 +107,6 @@ def _kapitel(view, nummer, titel, eintraege, dauer, h5p):
 
 
 def kurs_html(db, view, current, outline, auftraege, liste, vorauswahl):
-    from classroom_frontend.classroom_katalog import _dauer
     aufgaben = kurse(view.owner_id).get(view.scope.removeprefix("kurs-"))
     h5p = (f'<a href="{escape(aufgaben.url)}">H5P-Aufgaben für eine Lerngruppe starten →</a>' if aufgaben
            else "H5P-Aufgaben laufen im Kursraum.")
@@ -116,7 +115,7 @@ def kurs_html(db, view, current, outline, auftraege, liste, vorauswahl):
     if not kapitel:
         return '<p>Keine öffentlichen Inhalte in dieser Version.</p>' + _auftraege(db, view, auftraege, set())
     ziele = {e["ziel"][0] for _, items in kapitel for e in items if "ziel" in e}
-    dauer = _dauer(db, view.owner_id, auftraege, ziele)
+    dauer = positionsdauer(db, view.owner_id, auftraege, ziele)
     stufen = sorted({stufe(e["title"]) for _, items in kapitel for e in items if "ziel" in e} - {0})
     verbunden = dict(zuordnungen(db, view.owner_id).get(view.id, []))
     if vorauswahl is None and len(verbunden) == 1:

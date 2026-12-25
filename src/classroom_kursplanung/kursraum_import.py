@@ -13,7 +13,7 @@ from classroom_core.catalog.release import ReleaseError
 from classroom_core.classroom_basis import MAX_PSEUDONYM, PSEUDONYM_RE
 from classroom_core.db import connect
 from classroom_core.view_store import get_view, permitted
-from classroom_frontend.h5p_aktivitaeten import aktivitaeten
+from classroom_frontend.plugin_api import aktivitaeten
 
 
 def _lesen(path, gruppe):
@@ -135,7 +135,7 @@ def importieren(db, settings, path, *, quelle, quellgruppe, gruppe, ansicht, leh
 
 
 def main():
-    from classroom_frontend.main import settings_from_env
+    from classroom_frontend.plugin_api import settings_from_env
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--datenbank", required=True, type=Path, help="Lokale Kursraum-Sicherung")

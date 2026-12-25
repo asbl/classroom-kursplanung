@@ -3,18 +3,13 @@ from datetime import date, datetime, timedelta
 from html import escape
 
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse
 
 from classroom_core.catalog.release import ReleaseError, release_reader
 from classroom_core.classroom_basis import asset_version, list_auftraege
 from classroom_core.view_releases import select_release
 from classroom_core.view_store import MAX_VIEW_NAME, is_admin, permitted
 
-from classroom_frontend.classroom_ansichten import seitenwechsel
-from classroom_frontend.classroom_konten import _cr_page
-from classroom_frontend.erweiterungspunkte import kurse
-from classroom_frontend.lerngruppen import zuordnungen
-from classroom_frontend.unterricht import bereich, zuletzt_besucht
+from classroom_frontend.plugin_api import bereich, kurse, zuletzt_besucht, zuordnungen
 
 from .dashboard import kursauftraege, staende
 
@@ -179,8 +174,9 @@ async def seite(request, app, views):
     eigene, verfuegbar = await run_in_threadpool(kursdaten, settings.release_root, views, scopes)
     auftraege = list_auftraege(db, owner)
     version = asset_version()
-    body = (seitenwechsel("course", len(auftraege))
+    host = app.state.erweiterung
+    body = (host.navigation("course", len(auftraege))
             + f'<link rel="stylesheet" href="/classroom-kurs.css?v={version}">'
             + uebersicht_html(db, owner, views, eigene, verfuegbar, auftraege, settings.base_url)
             + f'<script src="/classroom-ansichten.js?v={version}" defer></script>')
-    return HTMLResponse(_cr_page("Meine Kurse", body, request, app), headers={"Cache-Control": "no-store"})
+    return host.seite(request, "Meine Kurse", body, headers={"Cache-Control": "no-store"})
